@@ -1,0 +1,348 @@
+{
+  "name": "Send daily OpenStreetMap POI leads digest to Slack and Sheets",
+  "active": false,
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Run OpenStreetMap POI Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run OpenStreetMap POI Scraper": {
+      "main": [
+        [
+          {
+            "node": "Filter new POIs and build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter new POIs and build digest": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split POI rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split POI rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -780,
+        -360
+      ],
+      "parameters": {
+        "width": 540,
+        "height": 420,
+        "content": "## Daily OpenStreetMap POI lead alerts\n\nRuns the [OpenStreetMap POI Intelligence](https://apify.com/benthepythondev/osm-poi-intelligence) Actor on a schedule, keeps unseen points of interest, and sends a lead digest to Slack plus normalized Google Sheets rows.\n\n**Who it is for:** local lead-generation agencies, web design and SEO teams prospecting businesses without websites, GIS and market researchers, and app teams that need structured OpenStreetMap places by coordinate.\n\n**How it works:** set the POI type, center coordinates, radius and lead filters below, attach an Apify token, run once to confirm rows, then activate the schedule. Seen OSM elements live in n8n workflow static data for 30 days, so no database is needed.\n\n**Requirements:** an Apify API token in a Header Auth credential (`Authorization: Bearer YOUR_APIFY_TOKEN`). Replace the Slack webhook and Google Sheet placeholders before activating. Every row carries the OSM element URL and ODbL attribution.\n\nApify charges pay-per-event on the Actor as of 17 December 2026: $0.00005 per run start and $0.005 per saved result on the Free plan (Store page from $4.00 per 1,000 results on higher plans). Filters and dedupe run after the Actor saves rows. Check the Actor page for current pricing."
+      }
+    },
+    {
+      "name": "Configure your watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -320
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 280,
+        "content": "### 1. Configure your watch\nEdit **Set watch settings**. `poiType` accepts one preset: restaurants, cafes, bars, hotels, shops, gyms, banks, pharmacies, hospitals, supermarkets, gas_stations, dentists, doctors, hairdressers, beauty_salons, electronics, clothing, real_estate or car_dealers. `latitude` and `longitude` set the center point (Berlin: 52.52, 13.405). `radius` accepts 100 to 50000 meters. `maxResults` accepts 1 to 2000. `customTag` replaces the preset with an OSM tag filter such as `\"amenity\"=\"restaurant\"`. `keywords` keeps places mentioning any comma-separated term. `requirePhone` and `requireEmail` keep only places with that contact field. `noWebsiteOnly` keeps places without a website tag."
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -320
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run OpenStreetMap POI Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "How dedupe works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -320
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 250,
+        "content": "### 3. Keep only new places\nThe Code node drops the Actor `no_results` marker and unnamed rows, applies the keyword and lead filters, drops `osm_type:osm_id` keys seen in the last 30 days, adds the openstreetmap.org link and ODbL attribution, sorts the best-documented contacts first and builds the digest. If nothing is new it returns no items, so Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        280
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 190,
+        "content": "### 4. Deliver the digest\nSlack receives the subject and digest text. **Split POI rows** turns the `pois` array into one item per place for **Append to Google Sheets**. Replace the webhook URL and Google Sheet ID, or disable either destination node."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "osm00000001",
+              "name": "poiType",
+              "value": "restaurants",
+              "type": "string"
+            },
+            {
+              "id": "osm00000002",
+              "name": "latitude",
+              "value": 52.52,
+              "type": "number"
+            },
+            {
+              "id": "osm00000003",
+              "name": "longitude",
+              "value": 13.405,
+              "type": "number"
+            },
+            {
+              "id": "osm00000004",
+              "name": "radius",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "osm00000005",
+              "name": "customTag",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "osm00000006",
+              "name": "maxResults",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "osm00000007",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "osm00000008",
+              "name": "requirePhone",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "osm00000009",
+              "name": "requireEmail",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "osm00000010",
+              "name": "noWebsiteOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "osm00000011",
+              "name": "onlyNew",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "osm00000012",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Run OpenStreetMap POI Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~osm-poi-intelligence/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ poiType: String($json.poiType || 'restaurants'), latitude: Number($json.latitude), longitude: Number($json.longitude), radius: Math.max(100, Math.min(50000, Number($json.radius) || 1000)), maxResults: Math.max(1, Math.min(2000, Number($json.maxResults) || 50)), ...(String($json.customTag || '').trim() ? { customTag: String($json.customTag).trim() } : {}) }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Filter new POIs and build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set watch settings').first().json;\nconst ACTOR_URL = 'https://apify.com/benthepythondev/osm-poi-intelligence';\nconst input = $input.all().map((item) => item.json);\nconst rows = input.length === 1 && Array.isArray(input[0]) ? input[0] : input;\nconst clean = (value) => value === null || value === undefined ? '' : String(value).replace(/\\s+/g, ' ').trim();\nconst text = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst numberOrNull = (value) => {\n  if (value === null || value === undefined || value === '') return null;\n  const number = Number(value);\n  return Number.isFinite(number) ? number : value;\n};\nconst bool = (value) => value === true || ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());\nconst TTL_DAYS = 30;\nconst seen = $getWorkflowStaticData('global');\nif (!seen.osmSeen || typeof seen.osmSeen !== 'object' || Array.isArray(seen.osmSeen)) seen.osmSeen = {};\nconst now = Date.now();\nconst cutoff = now - TTL_DAYS * 24 * 60 * 60 * 1000;\nfor (const key of Object.keys(seen.osmSeen)) {\n  const stamp = seen.osmSeen[key];\n  if (typeof stamp !== 'number' || !Number.isFinite(stamp) || stamp < cutoff) delete seen.osmSeen[key];\n}\nconst keywords = String(settings.keywords || '').split(',').map((value) => clean(value).toLowerCase()).filter(Boolean);\nconst requirePhone = bool(settings.requirePhone);\nconst requireEmail = bool(settings.requireEmail);\nconst noWebsiteOnly = bool(settings.noWebsiteOnly);\nconst onlyNew = settings.onlyNew === undefined ? true : bool(settings.onlyNew);\nconst categoryOf = (row) => clean(row.amenity) || clean(row.shop) || clean(row.office) || clean(row.tourism) || clean(row.leisure) || clean(row.building);\nconst normalize = (row) => {\n  const address = row.address && typeof row.address === 'object' ? row.address : {};\n  const osmType = clean(row.osm_type) || 'node';\n  const osmId = numberOrNull(row.osm_id);\n  const housenumber = clean(address.housenumber);\n  const street = clean(address.street);\n  const city = clean(address.city);\n  const postcode = clean(address.postcode);\n  const country = clean(address.country);\n  const locality = [postcode, city].filter(Boolean).join(' ');\n  const fullAddress = [housenumber, street, locality, country].filter(Boolean).join(', ');\n  const phone = clean(row.phone);\n  const website = text(row.website);\n  const email = clean(row.email);\n  const openingHours = clean(row.opening_hours);\n  const brand = clean(row.brand);\n  const operator = clean(row.operator);\n  const contactScore = [phone, email, website, fullAddress, openingHours].filter(Boolean).length;\n  return {\n    osm_key: osmId !== null ? `${osmType}:${osmId}` : '',\n    osm_id: osmId,\n    osm_type: osmType,\n    osm_url: osmId !== null ? `https://www.openstreetmap.org/${osmType}/${osmId}` : '',\n    name: clean(row.name),\n    name_en: clean(row.name_en),\n    category: categoryOf(row),\n    amenity: clean(row.amenity),\n    shop: clean(row.shop),\n    office: clean(row.office),\n    tourism: clean(row.tourism),\n    leisure: clean(row.leisure),\n    building: clean(row.building),\n    latitude: numberOrNull(row.latitude),\n    longitude: numberOrNull(row.longitude),\n    housenumber,\n    street,\n    city,\n    postcode,\n    country,\n    full_address: fullAddress,\n    phone,\n    website,\n    email,\n    opening_hours: openingHours,\n    brand,\n    operator,\n    cuisine: clean(row.cuisine),\n    wheelchair: clean(row.wheelchair),\n    internet_access: clean(row.internet_access),\n    has_phone: Boolean(phone),\n    has_website: Boolean(website),\n    has_email: Boolean(email),\n    has_address: Boolean(fullAddress),\n    is_chain: Boolean(brand || operator),\n    contact_score: contactScore,\n    license: 'ODbL 1.0',\n    attribution: '© OpenStreetMap contributors',\n    source: 'OpenStreetMap via osm-poi-intelligence',\n    scraped_at: new Date(now).toISOString(),\n  };\n};\nconst matched = [];\nconst withinRun = new Set();\nfor (const row of rows) {\n  if (!row || typeof row !== 'object' || row.status === 'no_results') continue;\n  const poi = normalize(row);\n  if (!poi.name || !poi.osm_key) continue;\n  if (keywords.length) {\n    const haystack = [poi.name, poi.name_en, poi.brand, poi.operator, poi.cuisine, poi.category, poi.amenity, poi.shop, poi.office, poi.tourism, poi.leisure, poi.building, poi.street, poi.city].join(' ').toLowerCase();\n    if (!keywords.some((term) => haystack.includes(term))) continue;\n  }\n  if (requirePhone && !poi.has_phone) continue;\n  if (requireEmail && !poi.has_email) continue;\n  if (noWebsiteOnly && poi.has_website) continue;\n  if (withinRun.has(poi.osm_key)) continue;\n  withinRun.add(poi.osm_key);\n  if (onlyNew && Object.prototype.hasOwnProperty.call(seen.osmSeen, poi.osm_key)) continue;\n  matched.push(poi);\n}\nfor (const poi of matched) seen.osmSeen[poi.osm_key] = now;\nmatched.sort((a, b) => b.contact_score - a.contact_score || a.name.localeCompare(b.name) || a.osm_key.localeCompare(b.osm_key));\nconst radius = Number(settings.radius) || 1000;\nconst scopeParts = [`${clean(settings.poiType) || 'restaurants'} within ${radius} m of ${settings.latitude},${settings.longitude}`];\nconst customTag = text(settings.customTag);\nif (customTag) scopeParts.push(`custom tag: ${customTag}`);\nconst keywordText = clean(settings.keywords);\nif (keywordText) scopeParts.push(`keywords: ${keywordText}`);\nconst flags = [];\nif (requirePhone) flags.push('must have phone');\nif (requireEmail) flags.push('must have email');\nif (noWebsiteOnly) flags.push('no website');\nif (flags.length) scopeParts.push(`filters: ${flags.join(', ')}`);\nconst scope = scopeParts.join(' | ');\nconst header = `OpenStreetMap POIs: ${matched.length} ${matched.length === 1 ? 'place' : 'places'}${scope ? ` (${scope})` : ''}`;\nif (!matched.length) return [];\nconst lines = matched.map((poi, index) => {\n  const meta = [poi.category, poi.full_address, poi.phone ? `phone ${poi.phone}` : '', poi.email ? `email ${poi.email}` : '', poi.website, poi.opening_hours ? `hours ${poi.opening_hours}` : ''].filter(Boolean).join(' | ');\n  return `${index + 1}. ${poi.name}\\n${meta}\\n${poi.osm_url}`;\n});\nconst digest = `${header}\\n\\n${lines.join('\\n\\n')}\\n\\nData © OpenStreetMap contributors (ODbL 1.0).\\nPowered by ${ACTOR_URL}`;\nreturn [{ json: { subject: header, digest, pois: matched, slackWebhookUrl: settings.slackWebhookUrl } }];"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split POI rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        760,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "pois",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "OpenStreetMap POIs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+name: OpenStreetMap POI Intelligence Scraper
+description: Run the OpenStreetMap POI Intelligence Apify Actor and save local business and POI lead rows, a plain-text digest and a CSV file.
+author: benthepythondev
+branding:
+  icon: map-pin
+  color: green
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  poi_type:
+    description: POI preset. One of restaurants, cafes, bars, hotels, shops, gyms, banks, pharmacies, hospitals, supermarkets, gas_stations, dentists, doctors, hairdressers, beauty_salons, electronics, clothing, real_estate or car_dealers.
+    required: false
+    default: restaurants
+  latitude:
+    description: Center latitude for the search, for example 52.52 for Berlin.
+    required: false
+    default: '52.52'
+  longitude:
+    description: Center longitude for the search, for example 13.405 for Berlin.
+    required: false
+    default: '13.405'
+  radius:
+    description: Search radius in meters around the center point (100 to 50000).
+    required: false
+    default: '1000'
+  custom_tag:
+    description: Optional raw OpenStreetMap tag filter that replaces poi_type, for example "amenity"="restaurant". Do not include square brackets.
+    required: false
+    default: ''
+  max_results:
+    description: Maximum Actor rows to request (1 to 2000). Keep this small because Apify bills per saved row before filters run.
+    required: false
+    default: '50'
+  keywords:
+    description: Comma-separated terms matched against name, brand, cuisine, category, street or city. Leave empty for all places.
+    required: false
+    default: ''
+  require_phone:
+    description: Set to true to keep only places that have a phone number tagged in OpenStreetMap.
+    required: false
+    default: 'false'
+  require_email:
+    description: Set to true to keep only places that have an email address tagged in OpenStreetMap.
+    required: false
+    default: 'false'
+  no_website_only:
+    description: Set to true to keep only places without a website tag, useful for web design and SEO lead lists.
+    required: false
+    default: 'false'
+  only_new:
+    description: Set to true to skip OSM elements delivered in the last 30 days using state_file. Set to false to report every matching place on each run.
+    required: false
+    default: 'true'
+  state_file:
+    description: JSON file remembering delivered OSM element keys for 30 days. Leave empty to disable deduplication.
+    required: false
+    default: osm-pois-state.json
+  output_path:
+    description: File path for the JSON array of POI rows.
+    required: false
+    default: osm-pois.json
+  csv_path:
+    description: File path for the CSV of POI rows. Leave empty to skip the CSV.
+    required: false
+    default: osm-pois.csv
+outputs:
+  count:
+    description: Number of POI rows written.
+    value: ${{ steps.run.outputs.count }}
+  digest:
+    description: Plain-text digest of the returned places, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+  csv_path:
+    description: Path of the written CSV file when csv_path is set.
+    value: ${{ steps.run.outputs.csv_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        OSM_POI_TYPE: ${{ inputs.poi_type }}
+        OSM_LATITUDE: ${{ inputs.latitude }}
+        OSM_LONGITUDE: ${{ inputs.longitude }}
+        OSM_RADIUS: ${{ inputs.radius }}
+        OSM_CUSTOM_TAG: ${{ inputs.custom_tag }}
+        OSM_MAX_RESULTS: ${{ inputs.max_results }}
+        OSM_KEYWORDS: ${{ inputs.keywords }}
+        OSM_REQUIRE_PHONE: ${{ inputs.require_phone }}
+        OSM_REQUIRE_EMAIL: ${{ inputs.require_email }}
+        OSM_NO_WEBSITE_ONLY: ${{ inputs.no_website_only }}
+        OSM_ONLY_NEW: ${{ inputs.only_new }}
+        OSM_STATE_FILE: ${{ inputs.state_file }}
+        OSM_OUTPUT_PATH: ${{ inputs.output_path }}
+        OSM_CSV_PATH: ${{ inputs.csv_path }}
+      run: |
+        args=(
+          --output "${OSM_OUTPUT_PATH}"
+          --github-output "$GITHUB_OUTPUT"
+        )
+        if [ "${OSM_ONLY_NEW}" = "true" ] && [ -n "${OSM_STATE_FILE}" ]; then
+          args+=(--state-file "${OSM_STATE_FILE}")
+        fi
+        if [ "${OSM_REQUIRE_PHONE}" = "true" ]; then
+          args+=(--require-phone)
+        fi
+        if [ "${OSM_REQUIRE_EMAIL}" = "true" ]; then
+          args+=(--require-email)
+        fi
+        if [ "${OSM_NO_WEBSITE_ONLY}" = "true" ]; then
+          args+=(--no-website-only)
+        fi
+        if [ -n "${OSM_CSV_PATH}" ]; then
+          args+=(--csv "${OSM_CSV_PATH}")
+        fi
+        python3 "${{ github.action_path }}/scripts/run_osm_pois.py" "${args[@]}"

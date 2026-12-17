@@ -1,0 +1,37 @@
+# OpenStreetMap POI Lead Finder with n8n
+
+> Importable n8n workflow and GitHub Action that run the OpenStreetMap POI Scraper - Local Business Data Apify Actor, apply keyword and contact lead filters, skip OSM elements delivered in the last 30 days, add the openstreetmap.org link and ODbL attribution, and deliver a Slack digest with Google Sheets, JSON and CSV output.
+
+## Key facts
+
+- Workflow file: `workflows/osm-poi-leads.json`
+- Actor: https://apify.com/benthepythondev/osm-poi-intelligence
+- Business: apify, publisher benthepythondev
+- Purpose: collect named OpenStreetMap places around a coordinate and radius as local business leads, filter by phone, email, no website or keyword, dedupe by OSM element id for 30 days, and deliver a ranked digest plus spreadsheet and CSV rows
+- Inputs: poiType (19 presets), latitude, longitude, radius (100 to 50000 meters), customTag, maxResults (1 to 2000), keywords, requirePhone, requireEmail, noWebsiteOnly, onlyNew
+- Outputs: osm_key, osm_id, osm_type, osm_url, name, name_en, category, amenity, shop, office, tourism, leisure, building, latitude, longitude, housenumber, street, city, postcode, country, full_address, phone, website, email, opening_hours, brand, operator, cuisine, wheelchair, internet_access, has_phone, has_website, has_email, has_address, is_chain, contact_score, license, attribution, source, scraped_at
+- Deduplication: seen `osm_type:osm_id` keys kept in n8n workflow static data or a JSON state file for 30 days
+- Deliveries: Slack incoming webhook digest, Google Sheets append, JSON rows, CSV file and a text digest from the GitHub Action or CLI
+- Credentials: one Apify API token in a Header Auth credential. No OpenStreetMap login, Overpass account, proxy, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 17 December 2026 the Free plan event prices were $0.00005 per run start and $0.005 per saved result; the Store page listed the Actor from $4.00 per 1,000 results.
+- Data source: public OpenStreetMap data queried through the Overpass API by the Actor. OpenStreetMap data is licensed under ODbL 1.0 and requires credit to OpenStreetMap and its contributors. This package wraps the already-listed Apify Actor and adds no scraping code.
+- Licence of this package: MIT.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/README.md): setup, watch settings, outputs, cost, license and FAQ
+- [osm-poi-leads.json](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/workflows/osm-poi-leads.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_osm_pois.py](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/scripts/run_osm_pois.py): standard-library Python runner with JSON, digest and CSV output
+- [raw-run.json](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/examples/raw-run.json): five raw rows from the live Actor run on 17 December 2026
+- [real-run.json](https://github.com/benthepythondev00/osm-poi-intelligence-n8n-workflow/blob/main/examples/real-run.json): the same five rows normalized by the runner
+
+## Links
+
+- OpenStreetMap POI Scraper Actor: https://apify.com/benthepythondev/osm-poi-intelligence
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- OpenStreetMap copyright and license: https://www.openstreetmap.org/copyright
+- Overpass API documentation: https://wiki.openstreetmap.org/wiki/Overpass_API
+- FOSSGIS Overpass usage policy: https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions

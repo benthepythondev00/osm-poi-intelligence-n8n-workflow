@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.log
+osm-pois.json
+osm-pois.csv
+osm-pois-state.json
+node_modules/
